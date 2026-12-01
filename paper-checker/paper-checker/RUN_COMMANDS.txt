@@ -1,0 +1,33 @@
+PAPER CHECKER - MANUAL STARTUP (WINDOWS POWERSHELL)
+
+Prerequisites:
+- Start MongoDB. It should be available at mongodb://127.0.0.1:27017/paperchecker.
+- Paper Checker uses separate ports 8100 and 5100, so it can run alongside ImagePlag on 8000 and 5000.
+- Use three separate PowerShell terminals.
+- This setup reuses ImagePlag's Python virtual environment. Do not create a new venv.
+
+TERMINAL 1 - FastAPI analysis service (port 8100):
+
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\python-service'
+& 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\python-service\venv\Scripts\python.exe' -m uvicorn main:app --reload --port 8100
+
+TERMINAL 2 - Express API and MongoDB connection (port 5100):
+
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\server'
+npm install
+npm start
+
+TERMINAL 3 - React frontend (port 5173):
+
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\client'
+npm run dev -- --host 127.0.0.1 --port 5173
+
+Open the application:
+http://localhost:5173
+
+FastAPI documentation:
+http://localhost:8100/docs
+
+To stop each service, press Ctrl+C in its PowerShell terminal. Keep MongoDB running while using report history.
+
+If Node dependencies have not been installed, run npm install once inside each of the server and client folders, then start the services using the commands above.

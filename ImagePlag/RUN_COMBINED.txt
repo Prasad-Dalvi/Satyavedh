@@ -1,0 +1,81 @@
+SATYAVEDH COMBINED APP - WINDOWS POWERSHELL START COMMANDS
+
+This starts the combined ImagePlag image/video/audio app. Start Paper Checker
+as well if you want the "Check Paper" button to open its frontend. MongoDB
+runs separately.
+
+PREREQUISITES
+- Start local MongoDB on 127.0.0.1:27017.
+- Check the existing ImagePlag/server/.env and Paper Checker server/.env.
+  Keep the existing files; do not overwrite local settings or secrets.
+- Install FFmpeg and make sure "ffmpeg -version" works in PowerShell.
+- Use the one shared Python environment:
+  C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\python-service\venv
+- Do not create or activate another virtual environment.
+- Do not start the old standalone vidplag server for the combined app.
+
+ONE-TIME DEPENDENCY SETUP
+Run these commands once, or again after a dependency manifest changes:
+
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\python-service'
+& '.\venv\Scripts\python.exe' -m pip install -r requirements.txt
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\server'
+npm install
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\client'
+npm install
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\server'
+npm install
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\client'
+npm install
+
+START THE COMBINED MEDIA APP
+Open one PowerShell terminal for each service below.
+
+TERMINAL 1 - ImagePlag FastAPI (port 8000):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\python-service'
+& '.\venv\Scripts\python.exe' -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+
+TERMINAL 2 - ImagePlag Express API (port 5000):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\server'
+npm start
+
+TERMINAL 3 - Combined React frontend (port 3000):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\client'
+npm run dev -- --host 127.0.0.1 --port 3000
+
+Open the combined app at http://localhost:3000
+
+OPTIONAL - START PAPER CHECKER
+Start these three additional services if you need the Paper Checker link.
+They use separate ports and can run alongside the combined media app.
+
+TERMINAL 4 - Paper Checker FastAPI (port 8100):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\python-service'
+& 'C:\Users\HP\Downloads\DeepFake\DeepFake\ImagePlag\python-service\venv\Scripts\python.exe' -m uvicorn main:app --reload --host 127.0.0.1 --port 8100
+
+TERMINAL 5 - Paper Checker Express API (port 5100):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\server'
+npm start
+
+TERMINAL 6 - Paper Checker React frontend (port 5173):
+Set-Location 'C:\Users\HP\Downloads\DeepFake\DeepFake\paper-checker\paper-checker\client'
+npm run dev -- --host 127.0.0.1 --port 5173
+
+Open Paper Checker at http://localhost:5173
+
+QUICK CHECKS
+Combined FastAPI: http://localhost:8000/health
+Combined Express: http://localhost:5000/ping
+Paper Checker API docs: http://localhost:8100/docs
+
+AUDIO MODEL NOTES
+- The first audio analysis downloads two Hugging Face checkpoints and can be
+  slow, especially on CPU.
+- The model scores are correlated, uncalibrated screening signals, not
+  plagiarism percentages or proof of synthetic audio.
+- Audio reference overlap only compares against tracks registered locally;
+  it does not search the internet.
+
+TO STOP
+Press Ctrl+C in each PowerShell terminal you started. Leave MongoDB running
+if you still need database-backed features.

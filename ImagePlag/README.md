@@ -4,58 +4,76 @@ Checks uploaded images against a database of previously uploaded images for
 near-duplicates (perceptual hash) and style/content similarity (CLIP embeddings).
 Zero-cost stack — no paid APIs required.
 
+The combined Satyavedh app also checks sampled video frames against the image
+registry and extracts audio for reference matching and synthetic-audio
+screening. Paper Checker remains a companion app, opened from the main page.
+
 ## Architecture
 
 ```
 React (client) --> Express (server) --> Python/FastAPI (python-service)
-                          |
-                      MongoDB
+                          |                       |
+                       MongoDB              image/video/audio models
 ```
 
 - **client/** — React (Vite) upload UI
 - **server/** — Express API: handles uploads, talks to Mongo + Python service
 - **python-service/** — FastAPI: computes perceptual hash + CLIP embedding, compares two images
 
-## Run order
+## Combined image, video, and audio checks
 
-You need 3 terminals running at once.
+The active combined application is this `ImagePlag/` project. It uses the
+existing React frontend, Express API, FastAPI service, MongoDB, and the one
+shared Python environment at `ImagePlag/python-service/venv`. The separate
+`vidplag/` folder is retained as the earlier standalone prototype; do not
+start it for the combined app.
 
-### 1. Python service (port 8000)
-```bash
-cd python-service
-python -m venv venv
+- **Image:** existing pHash/CLIP comparison against previously registered images,
+  plus the existing AI-image classifier ensemble.
+- **Video picture:** samples up to 10 frames from videos no longer than five
+  minutes, compares each frame to the registered ImagePlag images, and reports
+  average frame similarity, matched-frame rate, and the existing per-frame
+  AI-provenance vote. Similarity is limited to this local registry, not a
+  whole-web search.
+- **Audio reference matching:** users can register up to 50 reference tracks.
+  The service stores a compact acoustic fingerprint (not the uploaded
+  reference audio) and estimates how much of a submitted clip aligns with a
+  registered track. This experimental spectral-fingerprint score is not a
+  legal plagiarism determination and may miss edits or produce false matches.
+- **Synthetic-audio screening:** two Hugging Face audio-classification
+  checkpoints provide separate synthetic-likelihood scores:
+  `mo-thecreator/Deepfake-audio-detection` and
+  `MelodyMachine/Deepfake-audio-detection-V2`. The second checkpoint is
+  fine-tuned from the first, so their outputs are correlated, not independent
+  votes. Their scores are uncalibrated screening signals—not plagiarism
+  percentages or proof that a person used AI.
+- **Modes:** the main page offers Image, Video picture, Video audio, Video +
+  audio, and standalone Audio checks. Image/video similarity and audio
+  reference overlap are displayed as separate metrics; synthetic-audio score
+  is labeled separately.
+- **Paper Checker:** the main-page button opens `http://localhost:5173`.
+  Paper Checker's API uses ports 5100 and 8100 so it can run alongside the
+  combined media app (which uses 5000 and 8000).
 
-# Windows PowerShell
-.\venv\Scripts\python.exe -m pip install -r requirements.txt
-.\venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+FFmpeg must be installed and available on `PATH` for audio decoding. Audio
+model weights download from Hugging Face on first audio analysis (about 756 MB
+combined, plus framework/runtime memory). This project runs both models on CPU
+when CUDA is unavailable, so first inference can be slow.
 
-# macOS/Linux
-./venv/bin/python -m pip install -r requirements.txt
-./venv/bin/python -m uvicorn app.main:app --reload --port 8000
-```
+## Run locally (Windows)
 
-### 2. MongoDB
-Easiest zero-cost option: create a free MongoDB Atlas cluster (atlas.mongodb.com,
-free M0 tier) and copy its connection string. Or run MongoDB locally if installed.
+The copy-paste PowerShell setup is in [RUN_COMBINED.txt](RUN_COMBINED.txt). It
+includes one-time dependency installation and commands for all three combined
+media services. It also gives the three optional Paper Checker commands, which
+use separate ports and the same ImagePlag Python environment.
 
-### 3. Express server (port 5000)
-```bash
-cd server
-cp .env.example .env   # then edit MONGO_URI inside .env
-npm install
-npm run dev
-```
+Start MongoDB before the APIs. FFmpeg must be installed and available on
+`PATH`. Keep using `ImagePlag/python-service/venv`; do not create another
+virtual environment. Start the Paper Checker services too if you want the
+main-page button to open its UI at `http://localhost:5173`.
 
-### 4. React client (port 3000)
-```bash
-cd client
-npm install
-npm run dev
-```
-
-Open http://localhost:3000 — upload an image, and it'll be compared against
-everything already stored. Upload the same image (or a cropped/recolored
-version) twice to see a match get flagged.
+The combined app runs at `http://localhost:3000`. If dependencies have already
+been installed, skip the one-time setup section in the command file.
 
 ## Deploying (one container, one URL, free — Hugging Face Spaces)
 

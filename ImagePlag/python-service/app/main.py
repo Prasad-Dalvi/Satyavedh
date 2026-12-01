@@ -1,5 +1,4 @@
-"""
-FastAPI microservice: the "brain" of the plagiarism checker.
+"""FastAPI analysis service for registered images, video, and audio checks.
 
 Endpoints:
   POST /analyze   -> upload one image, get back its pHash + CLIP embedding
@@ -17,8 +16,10 @@ from .hashing import compute_phash
 from .embeddings import compute_embedding
 from .compare import compare_images
 from .ai_detection import detect_ai_generated
+from .media_routes import router as media_router
 
-app = FastAPI(title="Image Plagiarism Detection Service")
+app = FastAPI(title="Satyavedh Media Analysis Service")
+app.include_router(media_router)
 
 
 @app.get("/health")

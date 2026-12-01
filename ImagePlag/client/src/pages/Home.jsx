@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { listImages, uploadImage, SERVER_ROOT } from "../services/api";
+import MediaPanel from "../components/MediaPanel";
 import "./Home.css";
 
 export default function Home() {
@@ -12,6 +13,7 @@ export default function Home() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [mode, setMode] = useState("image");
   const inputRef = useRef(null);
   const canvasRef = useRef(null);
 
@@ -153,16 +155,45 @@ export default function Home() {
       <div className="ambient ambient-cyan" aria-hidden="true" />
       <div className="ambient ambient-indigo" aria-hidden="true" />
       <header className="topbar">
-        <div className="brand"><span className="brand-mark">◈</span><span>Satyavedh</span><small>IMAGE FORENSICS</small></div>
-        <div className="system-status"><span className="status-dot" /> IMAGE ANALYZER ONLINE</div>
+        <div className="brand"><span className="brand-mark">◈</span><span>Satyavedh</span><small>MEDIA FORENSICS</small></div>
+        <div className="topbar-actions">
+          <div className="system-status"><span className="status-dot" /> IMAGE · VIDEO · AUDIO</div>
+          <a className="paper-checker-link" href="http://localhost:5173" target="_blank" rel="noreferrer">CHECK PAPER ↗</a>
+        </div>
       </header>
 
       <section className="hero">
-        <span className="eyebrow">AI SYNTHETIC MEDIA VERIFICATION ENGINE</span>
-        <h1>Image originality,<br /><em>made visible.</em></h1>
-        <p>Upload an image to check its AI provenance and compare it against every image already registered.</p>
+        <span className="eyebrow">IMAGE · VIDEO · AUDIO VERIFICATION</span>
+        <h1>Media originality,<br /><em>made visible.</em></h1>
+        <p>Compare submitted media against your local reference libraries and inspect separate AI-provenance signals.</p>
       </section>
 
+      <nav className="mode-switcher" aria-label="Choose a media check">
+        {[
+          ["image", "Image"],
+          ["video_visual", "Video picture"],
+          ["video_audio", "Video audio"],
+          ["video_both", "Video + audio"],
+          ["audio", "Audio file"],
+        ].map(([value, label]) => (
+          <button
+            type="button"
+            className={mode === value ? "mode-button active" : "mode-button"}
+            aria-pressed={mode === value}
+            key={value}
+            onClick={() => {
+              setMode(value);
+              setResult(null);
+              setError("");
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      {mode === "image" ? (
+        <>
       <section className="scan-card">
         <div className="scan-header"><span>01 / SUBMIT EVIDENCE</span><span className="mono">HASH + EMBEDDING + AI</span></div>
         <form onSubmit={submit}>
@@ -198,13 +229,17 @@ export default function Home() {
         </div>
         {result.matches?.length > 0 && <div className="matches"><h3>Similarity matches</h3>{result.matches.map((match) => <div className="match" key={match.imageId}><span>{match.filename}</span><b>{(match.cosine_similarity * 100).toFixed(1)}%</b><small>{match.verdict}</small></div>)}</div>}
       </section>}
+        </>
+      ) : (
+        <MediaPanel mode={mode} />
+      )}
 
       <section className="registry">
         <div className="section-label">03 / IMAGE REGISTRY <span>{registry.length} RECORDS</span></div>
         {registry.length === 0 ? <p className="empty">No images have been registered yet.</p> : <div className="registry-list">{registry.map((image) => <div className="registry-item" key={image._id || image.filename}><div className="registry-thumb"><img src={`${SERVER_ROOT}/uploads/${image.filename}`} alt="" /></div><div><strong>{image.filename}</strong><small>{image.uploaderName || "anonymous"} · {new Date(image.createdAt).toLocaleDateString()}</small></div><b className={image.aiLabel}>{image.aiLabel === "artificial" ? "AI" : "REAL"}</b></div>)}</div>}
       </section>
 
-      <footer>PROJECT SATYAVEDH · IMAGE PLAGIARISM &amp; AI PROVENANCE REGISTER</footer>
+      <footer>PROJECT SATYAVEDH · IMAGE · VIDEO · AUDIO REFERENCE CHECKS</footer>
     </main>
   );
 }

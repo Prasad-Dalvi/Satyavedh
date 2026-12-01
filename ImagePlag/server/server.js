@@ -4,6 +4,7 @@ const cors = require("cors");
 const path = require("path");
 const connectDB = require("./config/db");
 const imageRoutes = require("./routes/imageRoutes");
+const mediaRoutes = require("./routes/mediaRoutes");
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use(express.json());
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/api/images", imageRoutes);
+app.use("/api/media", mediaRoutes);
 
 // Cheap, dedicated endpoint for UptimeRobot (or any uptime pinger) to hit.
 // Deliberately does NOT touch the Python service or load any AI model --

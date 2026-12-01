@@ -22,3 +22,40 @@ export const listImages = async () => {
   const response = await axios.get(`${API_BASE_URL}/images`);
   return response.data;
 };
+
+export const analyzeVideo = async (file, mode) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("mode", mode);
+  const response = await axios.post(`${API_BASE_URL}/media/video/analyze`, formData);
+  return response.data;
+};
+
+export const analyzeAudio = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await axios.post(`${API_BASE_URL}/media/audio/analyze`, formData);
+  return response.data;
+};
+
+export const registerAudioReference = async (file) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await axios.post(
+    `${API_BASE_URL}/media/audio/references`,
+    formData
+  );
+  return response.data;
+};
+
+export const listAudioReferences = async () => {
+  const response = await axios.get(`${API_BASE_URL}/media/audio/references`);
+  return response.data;
+};
+
+export const deleteAudioReference = async (referenceId) => {
+  const response = await axios.delete(
+    `${API_BASE_URL}/media/audio/references/${referenceId}`
+  );
+  return response.data;
+};
